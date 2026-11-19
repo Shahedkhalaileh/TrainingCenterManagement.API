@@ -1,6 +1,60 @@
-@TrainingCenterManagement.API_HostAddress = http://localhost:5158
-
-GET {{TrainingCenterManagement.API_HostAddress}}/weatherforecast/
-Accept: application/json
-
 ###
+@baseUrl = https://localhost:7129
+
+### Get All Students
+GET {{baseUrl}}/api/students
+
+### Create Student
+POST {{baseUrl}}/api/students
+Content-Type: application/json
+
+{
+  "fullName": "Ahmad Ali",
+  "email": "ahmad@example.com",
+  "age": 22
+}
+
+### Get Student By Id
+GET {{baseUrl}}/api/students/1
+
+### Update Student By Id
+PUT {{baseUrl}}/api/students/1
+Content-Type: application/json
+
+{
+  "fullName": "Ahmad Ali",
+  "email": "ahmad@example.com",
+  "age": 23
+}
+
+@baseUrl = https://localhost:7129
+
+### 1. Get All Courses
+GET {{baseUrl}}/api/courses
+
+### 2. Create Course
+POST {{baseUrl}}/api/courses
+Content-Type: application/json
+
+{
+  "name": "C# Backend Development",
+  "capacity": 20
+}
+
+### 3. Get Course By ID
+GET {{baseUrl}}/api/courses/1
+
+### 4. Update Course
+PUT {{baseUrl}}/api/courses/1
+Content-Type: application/json
+
+{
+  "name": "Advanced C# Backend Development",
+  "capacity": 25
+}
+
+### 5. Delete Course
+DELETE {{baseUrl}}/api/courses/1
+
+### 6. Get All Courses Again
+GET {{baseUrl}}/api/courses
