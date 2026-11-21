@@ -1,8 +1,6 @@
 using TrainingCenterManagement.API.Data;
 using TrainingCenterManagement.API.Interfaces;
 using TrainingCenterManagement.API.Services;
-using TrainingCenterManagement.API.Interfaces;
-using TrainingCenterManagement.API.Services;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -18,6 +16,8 @@ builder.Services.AddSingleton<InMemoryDataStore>();
 builder.Services.AddScoped<IStudentService, StudentService>();
 
 builder.Services.AddScoped<ICourseService, CourseService>();
+
+builder.Services.AddScoped<IEnrollmentService, EnrollmentService>();
 
 var app = builder.Build(); 
 
