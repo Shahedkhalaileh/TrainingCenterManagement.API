@@ -1,7 +1,8 @@
 using TrainingCenterManagement.API.Data;
+using TrainingCenterManagement.API.Exceptions;
 using TrainingCenterManagement.API.Interfaces;
-using TrainingCenterManagement.API.Services;
 using TrainingCenterManagement.API.Middleware;
+using TrainingCenterManagement.API.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,7 +20,13 @@ builder.Services.AddScoped<ICourseService, CourseService>();
 
 builder.Services.AddScoped<IEnrollmentService, EnrollmentService>();
 
-var app = builder.Build(); 
+builder.Services.AddProblemDetails();
+
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
+var app = builder.Build();
+
+app.UseExceptionHandler();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
