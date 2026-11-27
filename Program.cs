@@ -1,7 +1,7 @@
 using TrainingCenterManagement.API.Data;
 using TrainingCenterManagement.API.Interfaces;
 using TrainingCenterManagement.API.Services;
-
+using TrainingCenterManagement.API.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -30,6 +30,8 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.UseAuthorization();
+
+app.UseMiddleware<RequestLoggingMiddleware>();
 
 app.MapControllers();
 
