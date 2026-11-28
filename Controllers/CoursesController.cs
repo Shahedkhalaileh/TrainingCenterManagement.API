@@ -36,6 +36,13 @@ public class CoursesController : ControllerBase
     }
 
     [HttpPost]
+    [EndpointSummary("Create a course")]
+    [EndpointDescription(
+    "Creates a new training course with the specified capacity.")]
+    [ProducesResponseType(
+    typeof(CourseResponseDto),
+    StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public ActionResult<CourseResponseDto> Create(
         CreateCourseRequestDto request)
     {

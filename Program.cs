@@ -23,16 +23,46 @@ builder.Services.AddScoped<IEnrollmentService, EnrollmentService>();
 builder.Services.AddProblemDetails();
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+var appName = builder.Configuration["AppInfo:Name"];
+
+var appMode = builder.Configuration.GetValue<string>(
+    "AppInfo:Mode");
+
+var supportEmail =
+    builder.Configuration["AppInfo:SupportEmail"];
+
+var version =
+    builder.Configuration.GetValue<string>("AppInfo:Version");
+
+var maximumRetries =
+    builder.Configuration.GetValue<int>("AppInfo:MaximumRetries");
+
+Console.WriteLine($"App Name: {appName}");
+Console.WriteLine($"App Mode: {appMode}");
+Console.WriteLine($"Support Email: {supportEmail}");
+Console.WriteLine($"Version: {version}");
+Console.WriteLine($"Maximum Retries: {maximumRetries}");
+
+Console.WriteLine(
+    $"Environment: {builder.Environment.EnvironmentName}");
 
 var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint(
+            "/openapi/v1.json",
+            "Training Center API v1");
+    });
+}
 
 app.UseExceptionHandler();
 
 // Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-}
 
 app.UseHttpsRedirection();
 

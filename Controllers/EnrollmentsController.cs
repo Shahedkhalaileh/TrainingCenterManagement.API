@@ -36,6 +36,15 @@ public class EnrollmentsController : ControllerBase
     }
 
     [HttpPost]
+    [EndpointSummary("Register a student in a course")]
+    [EndpointDescription(
+    "Registers a student in a course or adds them to the waiting queue if the course is full.")]
+    [ProducesResponseType(
+    typeof(EnrollmentResponseDto),
+    StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public ActionResult<EnrollmentResponseDto> Register(
         CreateEnrollmentRequestDto request)
     {
