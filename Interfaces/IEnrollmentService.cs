@@ -1,11 +1,13 @@
 ﻿
+using TrainingCenterManagement.API.DTOs.Common;
 using TrainingCenterManagement.API.DTOs.Enrollments;
 
 namespace TrainingCenterManagement.API.Interfaces;
 
 public interface IEnrollmentService
 {
-    List<EnrollmentResponseDto> GetAll();
+    PagedResponseDto<EnrollmentResponseDto> GetAll(
+        EnrollmentQueryParameters parameters);
 
     EnrollmentResponseDto? GetById(int id);
 

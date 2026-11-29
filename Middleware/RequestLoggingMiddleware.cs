@@ -34,9 +34,10 @@ public class RequestLoggingMiddleware
             stopwatch.Stop();
 
             _logger.LogInformation(
-                "Request {Method} {Path} took {ElapsedMilliseconds} ms",
+                "Request {Method} {Path} responded {StatusCode} in {ElapsedMilliseconds} ms",
                 context.Request.Method,
                 context.Request.Path,
+                context.Response.StatusCode,
                 stopwatch.ElapsedMilliseconds);
         }
     }

@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using TrainingCenterManagement.API.DTOs.Students;
 using TrainingCenterManagement.API.Interfaces;
+using TrainingCenterManagement.API.DTOs.Common;
 
 namespace TrainingCenterManagement.API.Controllers;
 
@@ -21,11 +22,13 @@ public class StudentsController : ControllerBase
     [EndpointDescription(
     "Returns all students registered in the training center.")]
     [ProducesResponseType(
-    typeof(List<StudentResponseDto>),
+    typeof(PagedResponseDto<StudentResponseDto>),
     StatusCodes.Status200OK)]
-    public ActionResult<List<StudentResponseDto>> GetAll()
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public ActionResult<PagedResponseDto<StudentResponseDto>> GetAll(
+    [FromQuery] StudentQueryParameters parameters)
     {
-        var students = _studentService.GetAll();
+        var students = _studentService.GetAll(parameters);
 
         return Ok(students);
     }

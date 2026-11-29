@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using TrainingCenterManagement.API.Data;
 using TrainingCenterManagement.API.Exceptions;
 using TrainingCenterManagement.API.Interfaces;
@@ -8,7 +9,11 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+        options.JsonSerializerOptions.Converters.Add(
+            new JsonStringEnumConverter()));
+
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
@@ -23,6 +28,7 @@ builder.Services.AddScoped<IEnrollmentService, EnrollmentService>();
 builder.Services.AddProblemDetails();
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
 var appName = builder.Configuration["AppInfo:Name"];
 
 var appMode = builder.Configuration.GetValue<string>(
@@ -48,6 +54,11 @@ Console.WriteLine(
 
 var app = builder.Build();
 
+// Logging middleware must come first to capture all requests.
+app.UseMiddleware<RequestLoggingMiddleware>();
+
+app.UseExceptionHandler();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -60,15 +71,11 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.UseExceptionHandler();
-
 // Configure the HTTP request pipeline.
 
 app.UseHttpsRedirection();
 
 app.UseAuthorization();
-
-app.UseMiddleware<RequestLoggingMiddleware>();
 
 app.MapControllers();
 

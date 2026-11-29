@@ -1,5 +1,6 @@
 ﻿
 using TrainingCenterManagement.API.Data;
+using TrainingCenterManagement.API.DTOs.Common;
 using TrainingCenterManagement.API.DTOs.Enrollments;
 using TrainingCenterManagement.API.Interfaces;
 using TrainingCenterManagement.API.Models;
@@ -15,11 +16,80 @@ public class EnrollmentService : IEnrollmentService
         _dataStore = dataStore;
     }
 
-    public List<EnrollmentResponseDto> GetAll()
+    public PagedResponseDto<EnrollmentResponseDto> GetAll(
+        EnrollmentQueryParameters parameters)
     {
-        return _dataStore.Enrollments
-            .Select(enrollment => MapToResponse(enrollment))
+        IEnumerable<Enrollment> enrollments = _dataStore.Enrollments;
+
+        // 1. Filter by StudentId.
+        if (parameters.StudentId.HasValue)
+        {
+            enrollments = enrollments.Where(e =>
+                e.StudentId == parameters.StudentId.Value);
+        }
+
+        // 2. Filter by CourseId.
+        if (parameters.CourseId.HasValue)
+        {
+            enrollments = enrollments.Where(e =>
+                e.CourseId == parameters.CourseId.Value);
+        }
+
+        // 3. Count filtered records before pagination.
+        int totalCount = enrollments.Count();
+
+        bool descending = parameters.SortOrder == "desc";
+
+        // 4. Sorting.
+        IOrderedEnumerable<Enrollment> sortedEnrollments =
+            parameters.SortBy switch
+            {
+                "studentid" => descending
+                    ? enrollments.OrderByDescending(e => e.StudentId)
+                        .ThenBy(e => e.Id)
+                    : enrollments.OrderBy(e => e.StudentId)
+                        .ThenBy(e => e.Id),
+
+                "courseid" => descending
+                    ? enrollments.OrderByDescending(e => e.CourseId)
+                        .ThenBy(e => e.Id)
+                    : enrollments.OrderBy(e => e.CourseId)
+                        .ThenBy(e => e.Id),
+
+                "status" => descending
+                    ? enrollments.OrderByDescending(e => e.Status)
+                        .ThenBy(e => e.Id)
+                    : enrollments.OrderBy(e => e.Status)
+                        .ThenBy(e => e.Id),
+
+                "enrolledat" => descending
+                    ? enrollments.OrderByDescending(e => e.EnrolledAt)
+                        .ThenBy(e => e.Id)
+                    : enrollments.OrderBy(e => e.EnrolledAt)
+                        .ThenBy(e => e.Id),
+
+                _ => descending
+                    ? enrollments.OrderByDescending(e => e.Id)
+                    : enrollments.OrderBy(e => e.Id)
+            };
+
+        // 5. Pagination.
+        int skip = (parameters.Page - 1) * parameters.PageSize;
+
+        var items = sortedEnrollments
+            .Skip(skip)
+            .Take(parameters.PageSize)
+            .Select(MapToResponse)
             .ToList();
+
+        // 6. Return paginated response.
+        return new PagedResponseDto<EnrollmentResponseDto>
+        {
+            Items = items,
+            Page = parameters.Page,
+            PageSize = parameters.PageSize,
+            TotalCount = totalCount
+        };
     }
 
     public EnrollmentResponseDto? GetById(int id)

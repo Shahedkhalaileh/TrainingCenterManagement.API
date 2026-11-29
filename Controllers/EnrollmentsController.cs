@@ -1,10 +1,12 @@
 ﻿
 using Microsoft.AspNetCore.Mvc;
+using TrainingCenterManagement.API.DTOs.Common;
 using TrainingCenterManagement.API.DTOs.Enrollments;
 using TrainingCenterManagement.API.Interfaces;
 
 namespace TrainingCenterManagement.API.Controllers;
 
+[Tags("Enrollments")]
 [ApiController]
 [Route("api/[controller]")]
 public class EnrollmentsController : ControllerBase
@@ -17,14 +19,29 @@ public class EnrollmentsController : ControllerBase
     }
 
     [HttpGet]
-    public ActionResult<List<EnrollmentResponseDto>> GetAll()
+    [EndpointSummary("Get enrollments with pagination and filters")]
+    [EndpointDescription(
+    "Returns enrollments with optional filtering by StudentId or CourseId.")]
+    [ProducesResponseType(
+    typeof(PagedResponseDto<EnrollmentResponseDto>),
+    StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public ActionResult<PagedResponseDto<EnrollmentResponseDto>> GetAll(
+        [FromQuery] EnrollmentQueryParameters parameters)
     {
-        var enrollments = _enrollmentService.GetAll();
+        var enrollments = _enrollmentService.GetAll(parameters);
 
         return Ok(enrollments);
     }
 
     [HttpGet("{id:int}")]
+    [EndpointSummary("Get enrollment by ID")]
+    [EndpointDescription(
+    "Returns a specific enrollment using the specified enrollment ID.")]
+    [ProducesResponseType(
+    typeof(EnrollmentResponseDto),
+    StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public ActionResult<EnrollmentResponseDto> GetById(int id)
     {
         var enrollment = _enrollmentService.GetById(id);
@@ -69,6 +86,12 @@ public class EnrollmentsController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [EndpointSummary("Cancel an enrollment")]
+    [EndpointDescription(
+    "Cancels an active enrollment. Finished enrollments cannot be cancelled.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public IActionResult Cancel(int id)
     {
         var result = _enrollmentService.Cancel(id);
@@ -83,6 +106,6 @@ public class EnrollmentsController : ControllerBase
             };
         }
 
-        return Ok(result.Enrollment);
+        return NoContent();
     }
 }

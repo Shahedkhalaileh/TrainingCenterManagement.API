@@ -1,11 +1,12 @@
 ﻿using TrainingCenterManagement.API.DTOs.Students;
+using TrainingCenterManagement.API.DTOs.Common;
 
 namespace TrainingCenterManagement.API.Interfaces;
 
 public interface IStudentService
 {
-    List<StudentResponseDto> GetAll();
-
+    PagedResponseDto<StudentResponseDto> GetAll(
+        StudentQueryParameters parameters);
     StudentResponseDto? GetById(int id);
 
     StudentResponseDto Create(CreateStudentRequestDto request);
