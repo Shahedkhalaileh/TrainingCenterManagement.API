@@ -361,3 +361,16 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+
+# ASP.NET Core - Environment-specific and sensitive config files
+appsettings.Development.json
+appsettings.Production.json
+appsettings.*.json
+!appsettings.json
+
+# Visual Studio launch settings (local dev only)
+Properties/launchSettings.json
+
+# User secrets
+secrets.json
