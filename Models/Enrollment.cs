@@ -11,4 +11,6 @@ public class Enrollment
     public EnrollmentStatus Status { get; set; }
 
     public DateTime EnrolledAt { get; set; }
+    public Student Student { get; set; } = null!;
+    public Course Course { get; set; } = null!;
 }

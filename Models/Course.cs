@@ -7,4 +7,6 @@ public class Course
     public string Name { get; set; } = string.Empty;
 
     public int Capacity { get; set; }
+    public ICollection<Enrollment> Enrollments { get; set; }
+        = new List<Enrollment>();
 }
