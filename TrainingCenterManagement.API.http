@@ -58,3 +58,35 @@ DELETE {{baseUrl}}/api/courses/1
 
 ### 6. Get All Courses Again
 GET {{baseUrl}}/api/courses
+
+@baseUrl = https://localhost:7129
+
+### 1. Get First Page
+GET {{baseUrl}}/api/students?page=1&pageSize=5
+
+### 2. Get Second Page
+GET {{baseUrl}}/api/students?page=2&pageSize=5
+
+### 3. Search By Name Or Email
+GET {{baseUrl}}/api/students?searchTerm=ahmad
+
+### 4. Filter By Age
+GET {{baseUrl}}/api/students?age=22
+
+### 5. Sort By Name Ascending
+GET {{baseUrl}}/api/students?sortBy=fullname&sortOrder=asc
+
+### 6. Sort By Age Descending
+GET {{baseUrl}}/api/students?sortBy=age&sortOrder=desc
+
+### 7. Combine All Features
+GET {{baseUrl}}/api/students?page=1&pageSize=5&searchTerm=ahmad&sortBy=fullname&sortOrder=asc
+
+### 8. Invalid Page
+GET {{baseUrl}}/api/students?page=0&pageSize=5
+
+### 9. Invalid Page Size
+GET {{baseUrl}}/api/students?page=1&pageSize=500
+
+### 10. Invalid Sort Field
+GET {{baseUrl}}/api/students?sortBy=salary

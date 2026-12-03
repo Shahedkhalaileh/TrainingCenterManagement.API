@@ -4,6 +4,7 @@ using TrainingCenterManagement.API.Exceptions;
 using TrainingCenterManagement.API.Interfaces;
 using TrainingCenterManagement.API.Middleware;
 using TrainingCenterManagement.API.Services;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -51,6 +52,17 @@ Console.WriteLine($"Maximum Retries: {maximumRetries}");
 
 Console.WriteLine(
     $"Environment: {builder.Environment.EnvironmentName}");
+
+var connectionString =
+    builder.Configuration.GetConnectionString("TrainingCenterEF")
+    ?? throw new InvalidOperationException(
+        "TrainingCenterEF connection string was not found."
+    );
+
+builder.Services.AddDbContext<TrainingCenterDbContext>(
+    options =>
+        options.UseSqlServer(connectionString)
+);
 
 var app = builder.Build();
 
