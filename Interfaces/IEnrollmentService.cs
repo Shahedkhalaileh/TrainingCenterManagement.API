@@ -6,13 +6,13 @@ namespace TrainingCenterManagement.API.Interfaces;
 
 public interface IEnrollmentService
 {
-    PagedResponseDto<EnrollmentResponseDto> GetAll(
+    Task<PagedResponseDto<EnrollmentResponseDto>> GetAll(
         EnrollmentQueryParameters parameters);
 
-    EnrollmentResponseDto? GetById(int id);
+    Task<EnrollmentResponseDto?> GetById(int id);
 
-    EnrollmentOperationResult Register(
+    Task<EnrollmentOperationResult> Register(
         CreateEnrollmentRequestDto request);
 
-    EnrollmentOperationResult Cancel(int id);
+    Task<EnrollmentOperationResult> Cancel(int id);
 }

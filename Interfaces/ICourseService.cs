@@ -1,17 +1,22 @@
 ﻿
-using TrainingCenterManagement.API.DTOs.Courses;
 using TrainingCenterManagement.API.DTOs.Common;
+using TrainingCenterManagement.API.DTOs.Courses;
+
 namespace TrainingCenterManagement.API.Interfaces;
 
 public interface ICourseService
 {
-    PagedResponseDto<CourseResponseDto> GetAll(
+    Task<PagedResponseDto<CourseResponseDto>> GetAll(
         CourseQueryParameters parameters);
-    CourseResponseDto? GetById(int id);
 
-    CourseResponseDto Create(CreateCourseRequestDto request);
+    Task<CourseResponseDto?> GetById(int id);
 
-    CourseResponseDto? Update(int id, UpdateCourseRequestDto request);
+    Task<CourseResponseDto> Create(
+        CreateCourseRequestDto request);
 
-    bool Delete(int id);
+    Task<CourseResponseDto?> Update(
+        int id,
+        UpdateCourseRequestDto request);
+
+    Task<bool> Delete(int id);
 }

@@ -1,4 +1,6 @@
 ﻿
+using System.Data;
+using Microsoft.EntityFrameworkCore;
 using TrainingCenterManagement.API.Data;
 using TrainingCenterManagement.API.DTOs.Common;
 using TrainingCenterManagement.API.DTOs.Enrollments;
@@ -9,80 +11,86 @@ namespace TrainingCenterManagement.API.Services;
 
 public class EnrollmentService : IEnrollmentService
 {
-    private readonly InMemoryDataStore _dataStore;
+    private readonly TrainingCenterDbContext _context;
 
-    public EnrollmentService(InMemoryDataStore dataStore)
+    public EnrollmentService(TrainingCenterDbContext context)
     {
-        _dataStore = dataStore;
+        _context = context;
     }
 
-    public PagedResponseDto<EnrollmentResponseDto> GetAll(
+    public async Task<PagedResponseDto<EnrollmentResponseDto>> GetAll(
         EnrollmentQueryParameters parameters)
     {
-        IEnumerable<Enrollment> enrollments = _dataStore.Enrollments;
+        IQueryable<Enrollment> query = _context.Enrollments;
 
         // 1. Filter by StudentId.
         if (parameters.StudentId.HasValue)
         {
-            enrollments = enrollments.Where(e =>
+            query = query.Where(e =>
                 e.StudentId == parameters.StudentId.Value);
         }
 
         // 2. Filter by CourseId.
         if (parameters.CourseId.HasValue)
         {
-            enrollments = enrollments.Where(e =>
+            query = query.Where(e =>
                 e.CourseId == parameters.CourseId.Value);
         }
 
-        // 3. Count filtered records before pagination.
-        int totalCount = enrollments.Count();
+        // 3. Count filtered records.
+        int totalCount = await query.CountAsync();
 
         bool descending = parameters.SortOrder == "desc";
 
         // 4. Sorting.
-        IOrderedEnumerable<Enrollment> sortedEnrollments =
+        IOrderedQueryable<Enrollment> sortedEnrollments =
             parameters.SortBy switch
             {
                 "studentid" => descending
-                    ? enrollments.OrderByDescending(e => e.StudentId)
+                    ? query.OrderByDescending(e => e.StudentId)
                         .ThenBy(e => e.Id)
-                    : enrollments.OrderBy(e => e.StudentId)
+                    : query.OrderBy(e => e.StudentId)
                         .ThenBy(e => e.Id),
 
                 "courseid" => descending
-                    ? enrollments.OrderByDescending(e => e.CourseId)
+                    ? query.OrderByDescending(e => e.CourseId)
                         .ThenBy(e => e.Id)
-                    : enrollments.OrderBy(e => e.CourseId)
+                    : query.OrderBy(e => e.CourseId)
                         .ThenBy(e => e.Id),
 
                 "status" => descending
-                    ? enrollments.OrderByDescending(e => e.Status)
+                    ? query.OrderByDescending(e => e.Status)
                         .ThenBy(e => e.Id)
-                    : enrollments.OrderBy(e => e.Status)
+                    : query.OrderBy(e => e.Status)
                         .ThenBy(e => e.Id),
 
                 "enrolledat" => descending
-                    ? enrollments.OrderByDescending(e => e.EnrolledAt)
+                    ? query.OrderByDescending(e => e.EnrolledAt)
                         .ThenBy(e => e.Id)
-                    : enrollments.OrderBy(e => e.EnrolledAt)
+                    : query.OrderBy(e => e.EnrolledAt)
                         .ThenBy(e => e.Id),
 
                 _ => descending
-                    ? enrollments.OrderByDescending(e => e.Id)
-                    : enrollments.OrderBy(e => e.Id)
+                    ? query.OrderByDescending(e => e.Id)
+                    : query.OrderBy(e => e.Id)
             };
 
         // 5. Pagination.
         int skip = (parameters.Page - 1) * parameters.PageSize;
 
-        var items = sortedEnrollments
+        var items = await sortedEnrollments
             .Skip(skip)
             .Take(parameters.PageSize)
-            .Select(MapToResponse)
-            .ToList();
+            .Select(e => new EnrollmentResponseDto
+            {
+                Id = e.Id,
+                StudentId = e.StudentId,
+                CourseId = e.CourseId,
+                Status = e.Status,
+                EnrolledAt = e.EnrolledAt
+            })
+            .ToListAsync();
 
-        // 6. Return paginated response.
         return new PagedResponseDto<EnrollmentResponseDto>
         {
             Items = items,
@@ -92,10 +100,10 @@ public class EnrollmentService : IEnrollmentService
         };
     }
 
-    public EnrollmentResponseDto? GetById(int id)
+    public async Task<EnrollmentResponseDto?> GetById(int id)
     {
-        var enrollment = _dataStore.Enrollments
-            .FirstOrDefault(e => e.Id == id);
+        var enrollment = await _context.Enrollments
+            .FindAsync(id);
 
         if (enrollment is null)
             return null;
@@ -103,11 +111,16 @@ public class EnrollmentService : IEnrollmentService
         return MapToResponse(enrollment);
     }
 
-    public EnrollmentOperationResult Register(
+    public async Task<EnrollmentOperationResult> Register(
         CreateEnrollmentRequestDto request)
     {
-        var student = _dataStore.Students
-            .FirstOrDefault(s => s.Id == request.StudentId);
+        await using var transaction =
+            await _context.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable);
+
+        // 1. Check whether the student exists.
+        var student = await _context.Students
+            .FindAsync(request.StudentId);
 
         if (student is null)
         {
@@ -115,8 +128,9 @@ public class EnrollmentService : IEnrollmentService
                 EnrollmentError.StudentNotFound);
         }
 
-        var course = _dataStore.Courses
-            .FirstOrDefault(c => c.Id == request.CourseId);
+        // 2. Check whether the course exists.
+        var course = await _context.Courses
+            .FindAsync(request.CourseId);
 
         if (course is null)
         {
@@ -124,46 +138,59 @@ public class EnrollmentService : IEnrollmentService
                 EnrollmentError.CourseNotFound);
         }
 
-        var existingEnrollment = _dataStore.Enrollments
-            .FirstOrDefault(e =>
+        // 3. Prevent duplicate active enrollment.
+        bool alreadyEnrolled = await _context.Enrollments
+            .AnyAsync(e =>
                 e.StudentId == request.StudentId &&
                 e.CourseId == request.CourseId &&
                 e.Status != EnrollmentStatus.Cancelled);
 
-        if (existingEnrollment is not null)
+        if (alreadyEnrolled)
         {
             return EnrollmentOperationResult.Failed(
                 EnrollmentError.AlreadyEnrolled);
         }
 
-        int occupiedSeats = _dataStore.Enrollments.Count(e =>
-            e.CourseId == course.Id &&
-            (e.Status == EnrollmentStatus.Registered ||
-             e.Status == EnrollmentStatus.Paid));
+        // 4. Count occupied seats.
+        int occupiedSeats = await _context.Enrollments
+            .CountAsync(e =>
+                e.CourseId == course.Id &&
+                (e.Status == EnrollmentStatus.Registered ||
+                 e.Status == EnrollmentStatus.Paid));
 
+        // 5. Determine enrollment status.
         var status = occupiedSeats < course.Capacity
             ? EnrollmentStatus.Registered
             : EnrollmentStatus.Waiting;
 
+        // 6. Create enrollment.
         var enrollment = new Enrollment
         {
-            Id = _dataStore.NextEnrollmentId++,
             StudentId = student.Id,
             CourseId = course.Id,
             Status = status,
             EnrolledAt = DateTime.UtcNow
         };
 
-        _dataStore.Enrollments.Add(enrollment);
+        _context.Enrollments.Add(enrollment);
+
+        await _context.SaveChangesAsync();
+
+        await transaction.CommitAsync();
 
         return EnrollmentOperationResult.Succeeded(
             MapToResponse(enrollment));
     }
 
-    public EnrollmentOperationResult Cancel(int id)
+    public async Task<EnrollmentOperationResult> Cancel(int id)
     {
-        var enrollment = _dataStore.Enrollments
-            .FirstOrDefault(e => e.Id == id);
+        await using var transaction =
+            await _context.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable);
+
+        // 1. Find enrollment.
+        var enrollment = await _context.Enrollments
+            .FindAsync(id);
 
         if (enrollment is null)
         {
@@ -171,33 +198,43 @@ public class EnrollmentService : IEnrollmentService
                 EnrollmentError.EnrollmentNotFound);
         }
 
+        // 2. Finished enrollments cannot be cancelled.
         if (enrollment.Status == EnrollmentStatus.Finished)
         {
             return EnrollmentOperationResult.Failed(
                 EnrollmentError.CannotCancelFinishedEnrollment);
         }
 
+        // 3. Check whether the enrollment occupied a seat.
         bool wasOccupyingSeat =
             enrollment.Status == EnrollmentStatus.Registered ||
             enrollment.Status == EnrollmentStatus.Paid;
 
+        // 4. Cancel enrollment.
         enrollment.Status = EnrollmentStatus.Cancelled;
 
+        // 5. Promote the oldest waiting student if a seat was freed.
         if (wasOccupyingSeat)
         {
-            var nextWaitingEnrollment = _dataStore.Enrollments
+            var nextWaitingEnrollment = await _context.Enrollments
                 .Where(e =>
                     e.CourseId == enrollment.CourseId &&
                     e.Status == EnrollmentStatus.Waiting)
                 .OrderBy(e => e.EnrolledAt)
                 .ThenBy(e => e.Id)
-                .FirstOrDefault();
+                .FirstOrDefaultAsync();
 
             if (nextWaitingEnrollment is not null)
             {
-                nextWaitingEnrollment.Status = EnrollmentStatus.Registered;
+                nextWaitingEnrollment.Status =
+                    EnrollmentStatus.Registered;
             }
         }
+
+        // 6. Save both changes together.
+        await _context.SaveChangesAsync();
+
+        await transaction.CommitAsync();
 
         return EnrollmentOperationResult.Succeeded(
             MapToResponse(enrollment));

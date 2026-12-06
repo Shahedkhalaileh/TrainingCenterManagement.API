@@ -13,7 +13,8 @@ public class EnrollmentsController : ControllerBase
 {
     private readonly IEnrollmentService _enrollmentService;
 
-    public EnrollmentsController(IEnrollmentService enrollmentService)
+    public EnrollmentsController(
+        IEnrollmentService enrollmentService)
     {
         _enrollmentService = enrollmentService;
     }
@@ -21,30 +22,28 @@ public class EnrollmentsController : ControllerBase
     [HttpGet]
     [EndpointSummary("Get enrollments with pagination and filters")]
     [EndpointDescription(
-    "Returns enrollments with optional filtering by StudentId or CourseId.")]
+        "Returns enrollments with optional filtering by StudentId or CourseId.")]
     [ProducesResponseType(
-    typeof(PagedResponseDto<EnrollmentResponseDto>),
-    StatusCodes.Status200OK)]
+        typeof(PagedResponseDto<EnrollmentResponseDto>),
+        StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public ActionResult<PagedResponseDto<EnrollmentResponseDto>> GetAll(
+    public async Task<ActionResult<PagedResponseDto<EnrollmentResponseDto>>> GetAll(
         [FromQuery] EnrollmentQueryParameters parameters)
     {
-        var enrollments = _enrollmentService.GetAll(parameters);
+        var enrollments = await _enrollmentService.GetAll(parameters);
 
         return Ok(enrollments);
     }
 
     [HttpGet("{id:int}")]
     [EndpointSummary("Get enrollment by ID")]
-    [EndpointDescription(
-    "Returns a specific enrollment using the specified enrollment ID.")]
     [ProducesResponseType(
-    typeof(EnrollmentResponseDto),
-    StatusCodes.Status200OK)]
+        typeof(EnrollmentResponseDto),
+        StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public ActionResult<EnrollmentResponseDto> GetById(int id)
+    public async Task<ActionResult<EnrollmentResponseDto>> GetById(int id)
     {
-        var enrollment = _enrollmentService.GetById(id);
+        var enrollment = await _enrollmentService.GetById(id);
 
         if (enrollment is null)
             return NotFound();
@@ -55,25 +54,30 @@ public class EnrollmentsController : ControllerBase
     [HttpPost]
     [EndpointSummary("Register a student in a course")]
     [EndpointDescription(
-    "Registers a student in a course or adds them to the waiting queue if the course is full.")]
+        "Registers a student in a course or adds them to the waiting queue if the course is full.")]
     [ProducesResponseType(
-    typeof(EnrollmentResponseDto),
-    StatusCodes.Status201Created)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        typeof(EnrollmentResponseDto),
+        StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public ActionResult<EnrollmentResponseDto> Register(
+    public async Task<ActionResult<EnrollmentResponseDto>> Register(
         CreateEnrollmentRequestDto request)
     {
-        var result = _enrollmentService.Register(request);
+        var result = await _enrollmentService.Register(request);
 
         if (!result.Success)
         {
             return result.Error switch
             {
-                EnrollmentError.StudentNotFound => NotFound("Student not found."),
-                EnrollmentError.CourseNotFound => NotFound("Course not found."),
-                EnrollmentError.AlreadyEnrolled => Conflict("Student is already enrolled in this course."),
+                EnrollmentError.StudentNotFound =>
+                    NotFound("Student not found."),
+
+                EnrollmentError.CourseNotFound =>
+                    NotFound("Course not found."),
+
+                EnrollmentError.AlreadyEnrolled =>
+                    Conflict("Student is already enrolled in this course."),
+
                 _ => BadRequest()
             };
         }
@@ -81,27 +85,30 @@ public class EnrollmentsController : ControllerBase
         return CreatedAtAction(
             nameof(GetById),
             new { id = result.Enrollment!.Id },
-            result.Enrollment
-        );
+            result.Enrollment);
     }
 
     [HttpDelete("{id:int}")]
     [EndpointSummary("Cancel an enrollment")]
     [EndpointDescription(
-    "Cancels an active enrollment. Finished enrollments cannot be cancelled.")]
+        "Cancels an active enrollment. Finished enrollments cannot be cancelled.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public IActionResult Cancel(int id)
+    public async Task<IActionResult> Cancel(int id)
     {
-        var result = _enrollmentService.Cancel(id);
+        var result = await _enrollmentService.Cancel(id);
 
         if (!result.Success)
         {
             return result.Error switch
             {
-                EnrollmentError.EnrollmentNotFound => NotFound("Enrollment not found."),
-                EnrollmentError.CannotCancelFinishedEnrollment => Conflict("A finished enrollment cannot be cancelled."),
+                EnrollmentError.EnrollmentNotFound =>
+                    NotFound("Enrollment not found."),
+
+                EnrollmentError.CannotCancelFinishedEnrollment =>
+                    Conflict("A finished enrollment cannot be cancelled."),
+
                 _ => BadRequest()
             };
         }
