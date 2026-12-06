@@ -28,14 +28,23 @@ public class GlobalExceptionHandler : IExceptionHandler
             "Unhandled exception occurred at {Path}",
             httpContext.Request.Path);
 
-        httpContext.Response.StatusCode =
-            StatusCodes.Status500InternalServerError;
+        var isConflict = exception is ConflictException;
+
+        var statusCode = isConflict
+            ? StatusCodes.Status409Conflict
+            : StatusCodes.Status500InternalServerError;
+
+        httpContext.Response.StatusCode = statusCode;
 
         var problemDetails = new ProblemDetails
         {
-            Status = StatusCodes.Status500InternalServerError,
-            Title = "An unexpected error occurred.",
-            Detail = "Please try again later.",
+            Status = statusCode,
+            Title = isConflict
+                ? "Conflict"
+                : "An unexpected error occurred.",
+            Detail = isConflict
+                ? exception.Message
+                : "Please try again later.",
             Instance = httpContext.Request.Path
         };
 

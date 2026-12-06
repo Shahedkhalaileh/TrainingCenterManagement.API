@@ -5,13 +5,17 @@ namespace TrainingCenterManagement.API.Interfaces;
 
 public interface IStudentService
 {
-    PagedResponseDto<StudentResponseDto> GetAll(
-        StudentQueryParameters parameters);
-    StudentResponseDto? GetById(int id);
+    Task<PagedResponseDto<StudentResponseDto>> GetAll(
+          StudentQueryParameters parameters);
 
-    StudentResponseDto Create(CreateStudentRequestDto request);
+    Task<StudentResponseDto?> GetById(int id);
 
-    StudentResponseDto? Update(int id, UpdateStudentRequestDto request);
+    Task<StudentResponseDto> Create(
+        CreateStudentRequestDto request);
 
-    bool Delete(int id);
+    Task<StudentResponseDto?> Update(
+        int id,
+        UpdateStudentRequestDto request);
+
+    Task<bool> Delete(int id);
 }

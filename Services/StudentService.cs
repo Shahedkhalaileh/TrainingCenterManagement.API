@@ -1,6 +1,9 @@
-﻿using TrainingCenterManagement.API.Data;
+﻿
+using Microsoft.EntityFrameworkCore;
+using TrainingCenterManagement.API.Data;
 using TrainingCenterManagement.API.DTOs.Common;
 using TrainingCenterManagement.API.DTOs.Students;
+using TrainingCenterManagement.API.Exceptions;
 using TrainingCenterManagement.API.Interfaces;
 using TrainingCenterManagement.API.Models;
 
@@ -8,80 +11,82 @@ namespace TrainingCenterManagement.API.Services;
 
 public class StudentService : IStudentService
 {
-    private readonly InMemoryDataStore _dataStore;
+    private readonly TrainingCenterDbContext _context;
 
-    public StudentService(InMemoryDataStore dataStore)
+    public StudentService(TrainingCenterDbContext context)
     {
-        _dataStore = dataStore;
+        _context = context;
     }
 
-
-    public PagedResponseDto<StudentResponseDto> GetAll(
+    // READ: Get all students with filtering, sorting, and pagination.
+    public async Task<PagedResponseDto<StudentResponseDto>> GetAll(
         StudentQueryParameters parameters)
     {
-        IEnumerable<Student> students = _dataStore.Students;
+        IQueryable<Student> query = _context.Students;
 
         // 1. Filtering: Search by name or email.
         if (!string.IsNullOrWhiteSpace(parameters.SearchTerm))
         {
             var searchTerm = parameters.SearchTerm.Trim();
 
-            students = students.Where(student =>
-                student.FullName.Contains(
-                    searchTerm,
-                    StringComparison.OrdinalIgnoreCase) ||
-                student.Email.Contains(
-                    searchTerm,
-                    StringComparison.OrdinalIgnoreCase));
+            query = query.Where(student =>
+                student.FullName.Contains(searchTerm) ||
+                student.Email.Contains(searchTerm));
         }
 
         // 2. Filtering: Exact age.
         if (parameters.Age.HasValue)
         {
-            students = students.Where(student =>
+            query = query.Where(student =>
                 student.Age == parameters.Age.Value);
         }
 
-        // 3. Count the filtered records before pagination.
-        int totalCount = students.Count();
+        // 3. Count filtered records before pagination.
+        int totalCount = await query.CountAsync();
 
         bool descending = parameters.SortOrder == "desc";
 
         // 4. Sorting.
-        IOrderedEnumerable<Student> sortedStudents =
+        IOrderedQueryable<Student> sortedStudents =
             parameters.SortBy switch
             {
                 "fullname" => descending
-                    ? students.OrderByDescending(s => s.FullName)
+                    ? query.OrderByDescending(s => s.FullName)
                         .ThenBy(s => s.Id)
-                    : students.OrderBy(s => s.FullName)
+                    : query.OrderBy(s => s.FullName)
                         .ThenBy(s => s.Id),
 
                 "email" => descending
-                    ? students.OrderByDescending(s => s.Email)
+                    ? query.OrderByDescending(s => s.Email)
                         .ThenBy(s => s.Id)
-                    : students.OrderBy(s => s.Email)
+                    : query.OrderBy(s => s.Email)
                         .ThenBy(s => s.Id),
 
                 "age" => descending
-                    ? students.OrderByDescending(s => s.Age)
+                    ? query.OrderByDescending(s => s.Age)
                         .ThenBy(s => s.Id)
-                    : students.OrderBy(s => s.Age)
+                    : query.OrderBy(s => s.Age)
                         .ThenBy(s => s.Id),
 
                 _ => descending
-                    ? students.OrderByDescending(s => s.Id)
-                    : students.OrderBy(s => s.Id)
+                    ? query.OrderByDescending(s => s.Id)
+                    : query.OrderBy(s => s.Id)
             };
 
         // 5. Pagination.
         int skip = (parameters.Page - 1) * parameters.PageSize;
 
-        var items = sortedStudents
+        var items = await sortedStudents
             .Skip(skip)
             .Take(parameters.PageSize)
-            .Select(MapToResponse)
-            .ToList();
+            .Select(student => new StudentResponseDto
+            {
+                Id = student.Id,
+                FullName = student.FullName,
+                Email = student.Email,
+                Age = student.Age
+            })
+            .ToListAsync();
 
         // 6. Return paginated response.
         return new PagedResponseDto<StudentResponseDto>
@@ -93,92 +98,110 @@ public class StudentService : IStudentService
         };
     }
 
-
-    public StudentResponseDto? GetById(int id)
+    // READ: Get one student by primary key.
+    public async Task<StudentResponseDto?> GetById(int id)
     {
-        var student = _dataStore.Students
-            .FirstOrDefault(s => s.Id == id);
+        var student = await _context.Students.FindAsync(id);
 
         if (student is null)
+        {
             return null;
+        }
 
         return MapToResponse(student);
     }
 
-    public StudentResponseDto Create(CreateStudentRequestDto request)
+    // CREATE: Add a new student.
+    public async Task<StudentResponseDto> Create(
+        CreateStudentRequestDto request)
     {
+        var email = request.Email.Trim();
+
         // Check for duplicate email.
-        bool emailExists = _dataStore.Students
-            .Any(s => s.Email.Equals(
-                request.Email,
-                StringComparison.OrdinalIgnoreCase));
+        bool emailExists = await _context.Students
+            .AnyAsync(s => s.Email == email);
 
         if (emailExists)
-            throw new InvalidOperationException(
-                $"A student with the email '{request.Email}' already exists.");
+        {
+            throw new ConflictException(
+                $"A student with the email '{email}' already exists.");
+        }
 
         var student = new Student
         {
-            Id = _dataStore.NextStudentId++,
-            FullName = request.FullName,
-            Email = request.Email,
+            FullName = request.FullName.Trim(),
+            Email = email,
             Age = request.Age
         };
 
-        _dataStore.Students.Add(student);
+        _context.Students.Add(student);
+
+        await _context.SaveChangesAsync();
 
         return MapToResponse(student);
     }
 
-    public StudentResponseDto? Update(
+    // UPDATE: Modify an existing student.
+    public async Task<StudentResponseDto?> Update(
         int id,
         UpdateStudentRequestDto request)
     {
-        var student = _dataStore.Students
-            .FirstOrDefault(s => s.Id == id);
+        var student = await _context.Students.FindAsync(id);
 
         if (student is null)
+        {
             return null;
+        }
 
-        // Check for duplicate email (exclude current student).
-        bool emailTaken = _dataStore.Students
-            .Any(s => s.Id != id &&
-                      s.Email.Equals(
-                          request.Email,
-                          StringComparison.OrdinalIgnoreCase));
+        var email = request.Email.Trim();
+
+        // Check for duplicate email, excluding the current student.
+        bool emailTaken = await _context.Students
+            .AnyAsync(s => s.Id != id && s.Email == email);
 
         if (emailTaken)
-            throw new InvalidOperationException(
-                $"The email '{request.Email}' is already used by another student.");
+        {
+            throw new ConflictException(
+                $"The email '{email}' is already used by another student.");
+        }
 
-        student.FullName = request.FullName;
-        student.Email = request.Email;
+        student.FullName = request.FullName.Trim();
+        student.Email = email;
         student.Age = request.Age;
+
+        await _context.SaveChangesAsync();
 
         return MapToResponse(student);
     }
 
-    public bool Delete(int id)
+    // DELETE: Remove a student if there are no related enrollments.
+    public async Task<bool> Delete(int id)
     {
-        var student = _dataStore.Students
-            .FirstOrDefault(s => s.Id == id);
+        var student = await _context.Students.FindAsync(id);
 
         if (student is null)
+        {
             return false;
+        }
 
-        // Remove all enrollments associated with this student (cascade delete).
-        var relatedEnrollments = _dataStore.Enrollments
-            .Where(e => e.StudentId == id)
-            .ToList();
+        // Preserve enrollment history.
+        bool hasEnrollments = await _context.Enrollments
+            .AnyAsync(e => e.StudentId == id);
 
-        foreach (var enrollment in relatedEnrollments)
-            _dataStore.Enrollments.Remove(enrollment);
+        if (hasEnrollments)
+        {
+            throw new ConflictException(
+                "This student cannot be deleted because enrollment records exist.");
+        }
 
-        _dataStore.Students.Remove(student);
+        _context.Students.Remove(student);
+
+        await _context.SaveChangesAsync();
 
         return true;
     }
 
+    // Map Entity to Response DTO.
     private static StudentResponseDto MapToResponse(Student student)
     {
         return new StudentResponseDto

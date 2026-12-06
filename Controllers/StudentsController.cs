@@ -1,7 +1,8 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿
+using Microsoft.AspNetCore.Mvc;
+using TrainingCenterManagement.API.DTOs.Common;
 using TrainingCenterManagement.API.DTOs.Students;
 using TrainingCenterManagement.API.Interfaces;
-using TrainingCenterManagement.API.DTOs.Common;
 
 namespace TrainingCenterManagement.API.Controllers;
 
@@ -20,15 +21,15 @@ public class StudentsController : ControllerBase
     [HttpGet]
     [EndpointSummary("Get all students")]
     [EndpointDescription(
-    "Returns all students registered in the training center.")]
+        "Returns all students registered in the training center.")]
     [ProducesResponseType(
-    typeof(PagedResponseDto<StudentResponseDto>),
-    StatusCodes.Status200OK)]
+        typeof(PagedResponseDto<StudentResponseDto>),
+        StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public ActionResult<PagedResponseDto<StudentResponseDto>> GetAll(
-    [FromQuery] StudentQueryParameters parameters)
+    public async Task<ActionResult<PagedResponseDto<StudentResponseDto>>> GetAll(
+        [FromQuery] StudentQueryParameters parameters)
     {
-        var students = _studentService.GetAll(parameters);
+        var students = await _studentService.GetAll(parameters);
 
         return Ok(students);
     }
@@ -36,17 +37,19 @@ public class StudentsController : ControllerBase
     [HttpGet("{id:int}")]
     [EndpointSummary("Get student by ID")]
     [EndpointDescription(
-    "Returns a student using the specified student ID.")]
+        "Returns a student using the specified student ID.")]
     [ProducesResponseType(
-    typeof(StudentResponseDto),
-    StatusCodes.Status200OK)]
+        typeof(StudentResponseDto),
+        StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public ActionResult<StudentResponseDto> GetById(int id)
+    public async Task<ActionResult<StudentResponseDto>> GetById(int id)
     {
-        var student = _studentService.GetById(id);
+        var student = await _studentService.GetById(id);
 
         if (student is null)
+        {
             return NotFound();
+        }
 
         return Ok(student);
     }
@@ -54,40 +57,43 @@ public class StudentsController : ControllerBase
     [HttpPost]
     [EndpointSummary("Create a student")]
     [EndpointDescription(
-    "Creates a new student after validating the submitted data.")]
+        "Creates a new student after validating the submitted data.")]
     [ProducesResponseType(
-    typeof(StudentResponseDto),
-    StatusCodes.Status201Created)]
+        typeof(StudentResponseDto),
+        StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public ActionResult<StudentResponseDto> Create(
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<StudentResponseDto>> Create(
         CreateStudentRequestDto request)
     {
-        var student = _studentService.Create(request);
+        var student = await _studentService.Create(request);
 
         return CreatedAtAction(
             nameof(GetById),
             new { id = student.Id },
-            student
-        );
+            student);
     }
 
     [HttpPut("{id:int}")]
     [EndpointSummary("Update a student")]
     [EndpointDescription(
-    "Updates an existing student's information.")]
+        "Updates an existing student's information.")]
     [ProducesResponseType(
-    typeof(StudentResponseDto),
-    StatusCodes.Status200OK)]
+        typeof(StudentResponseDto),
+        StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public ActionResult<StudentResponseDto> Update(
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<StudentResponseDto>> Update(
         int id,
         UpdateStudentRequestDto request)
     {
-        var student = _studentService.Update(id, request);
+        var student = await _studentService.Update(id, request);
 
         if (student is null)
+        {
             return NotFound();
+        }
 
         return Ok(student);
     }
@@ -95,15 +101,18 @@ public class StudentsController : ControllerBase
     [HttpDelete("{id:int}")]
     [EndpointSummary("Delete a student")]
     [EndpointDescription(
-    "Deletes a student using the specified student ID.")]
+        "Deletes a student using the specified student ID.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public IActionResult Delete(int id)
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Delete(int id)
     {
-        var deleted = _studentService.Delete(id);
+        var deleted = await _studentService.Delete(id);
 
         if (!deleted)
+        {
             return NotFound();
+        }
 
         return NoContent();
     }
