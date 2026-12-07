@@ -18,8 +18,6 @@ builder.Services.AddControllers()
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
-builder.Services.AddSingleton<InMemoryDataStore>();
-
 builder.Services.AddScoped<IStudentService, StudentService>();
 
 builder.Services.AddScoped<ICourseService, CourseService>();
