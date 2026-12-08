@@ -212,4 +212,39 @@ public class StudentService : IStudentService
             Age = student.Age
         };
     }
+
+
+    public async Task<StudentDetailsResponseDto?> GetDetailsAsync(int id)
+    {
+        var student = await _context.Students
+            .Include(s => s.Enrollments)
+                .ThenInclude(e => e.Course)
+            .FirstOrDefaultAsync(s => s.Id == id);
+
+        if (student is null)
+        {
+            return null;
+        }
+
+        return new StudentDetailsResponseDto
+        {
+            Id = student.Id,
+            FullName = student.FullName,
+            Email = student.Email,
+            Age = student.Age,
+
+            Enrollments = student.Enrollments
+                .OrderBy(e => e.EnrolledAt)
+                .Select(e => new StudentEnrollmentDetailsDto
+                {
+                    EnrollmentId = e.Id,
+                    CourseId = e.CourseId,
+                    CourseName = e.Course.Name,
+                    Status = e.Status.ToString(),
+                    EnrolledAt = e.EnrolledAt
+                })
+                .ToList()
+        };
+    }
+
 }

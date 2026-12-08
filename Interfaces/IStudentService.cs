@@ -18,4 +18,6 @@ public interface IStudentService
         UpdateStudentRequestDto request);
 
     Task<bool> Delete(int id);
+
+    Task<StudentDetailsResponseDto?> GetDetailsAsync(int id);
 }

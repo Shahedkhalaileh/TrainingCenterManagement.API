@@ -116,4 +116,19 @@ public class StudentsController : ControllerBase
 
         return NoContent();
     }
+
+
+    [HttpGet("{id:int}/details")]
+    public async Task<ActionResult<StudentDetailsResponseDto>> GetDetails(int id)
+    {
+        var student = await _studentService.GetDetailsAsync(id);
+
+        if (student is null)
+        {
+            return NotFound();
+        }
+
+        return Ok(student);
+    }
+
 }
