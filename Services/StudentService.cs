@@ -217,6 +217,7 @@ public class StudentService : IStudentService
     public async Task<StudentDetailsResponseDto?> GetDetailsAsync(int id)
     {
         var student = await _context.Students
+             .AsNoTracking()
             .Include(s => s.Enrollments)
                 .ThenInclude(e => e.Course)
             .FirstOrDefaultAsync(s => s.Id == id);
