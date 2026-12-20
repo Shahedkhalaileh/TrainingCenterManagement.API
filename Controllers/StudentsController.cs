@@ -3,9 +3,11 @@ using Microsoft.AspNetCore.Mvc;
 using TrainingCenterManagement.API.DTOs.Common;
 using TrainingCenterManagement.API.DTOs.Students;
 using TrainingCenterManagement.API.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 
 namespace TrainingCenterManagement.API.Controllers;
 
+[Authorize]
 [Tags("Students")]
 [ApiController]
 [Route("api/[controller]")]

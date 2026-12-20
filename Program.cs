@@ -4,6 +4,7 @@ using TrainingCenterManagement.API.Exceptions;
 using TrainingCenterManagement.API.Interfaces;
 using TrainingCenterManagement.API.Middleware;
 using TrainingCenterManagement.API.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -62,6 +63,12 @@ builder.Services.AddDbContext<TrainingCenterDbContext>(
         options.UseSqlServer(connectionString)
 );
 
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer();
+
+builder.Services.AddAuthorization();
+
 var app = builder.Build();
 
 // Logging middleware must come first to capture all requests.
@@ -84,6 +91,8 @@ if (app.Environment.IsDevelopment())
 // Configure the HTTP request pipeline.
 
 app.UseHttpsRedirection();
+
+app.UseAuthentication();
 
 app.UseAuthorization();
 

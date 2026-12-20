@@ -1,6 +1,6 @@
 ###
 @baseUrl = https://localhost:7129
-
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..cfBcv3Lc9eJrcDKPwdrDBefoKio7pJTi7oGToH3kjT0 
 ### Get All Students
 GET {{baseUrl}}/api/students
 
@@ -90,3 +90,13 @@ GET {{baseUrl}}/api/students?page=1&pageSize=500
 
 ### 10. Invalid Sort Field
 GET {{baseUrl}}/api/students?sortBy=salary
+
+GET {{baseUrl}}/api/students?sortBy=salary
+Authorization: Bearer {{token}}
+
+### 2. Request without token - Expected 401
+GET {{baseUrl}}/api/students
+
+### 3. Request with valid token - Expected 200
+GET {{baseUrl}}/api/students
+Authorization: Bearer {{token}}
