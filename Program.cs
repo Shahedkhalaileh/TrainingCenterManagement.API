@@ -67,7 +67,15 @@ builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer();
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("TrainingStaff", policy =>
+    {
+        policy.RequireRole("Admin", "Instructor");
+
+        policy.RequireClaim("department", "Training");
+    });
+});
 
 var app = builder.Build();
 

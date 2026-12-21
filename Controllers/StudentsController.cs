@@ -20,6 +20,7 @@ public class StudentsController : ControllerBase
         _studentService = studentService;
     }
 
+    [Authorize(Policy = "TrainingStaff")]
     [HttpGet]
     [EndpointSummary("Get all students")]
     [EndpointDescription(
@@ -35,7 +36,7 @@ public class StudentsController : ControllerBase
 
         return Ok(students);
     }
-
+    [Authorize(Roles = "Admin,Instructor")]
     [HttpGet("{id:int}")]
     [EndpointSummary("Get student by ID")]
     [EndpointDescription(
@@ -56,6 +57,7 @@ public class StudentsController : ControllerBase
         return Ok(student);
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     [EndpointSummary("Create a student")]
     [EndpointDescription(
@@ -75,7 +77,7 @@ public class StudentsController : ControllerBase
             new { id = student.Id },
             student);
     }
-
+    [Authorize(Roles = "Admin")]
     [HttpPut("{id:int}")]
     [EndpointSummary("Update a student")]
     [EndpointDescription(
@@ -99,7 +101,7 @@ public class StudentsController : ControllerBase
 
         return Ok(student);
     }
-
+    [Authorize(Roles = "Admin")]
     [HttpDelete("{id:int}")]
     [EndpointSummary("Delete a student")]
     [EndpointDescription(
@@ -119,7 +121,7 @@ public class StudentsController : ControllerBase
         return NoContent();
     }
 
-
+    [Authorize(Roles = "Admin,Instructor")]
     [HttpGet("{id:int}/details")]
     public async Task<ActionResult<StudentDetailsResponseDto>> GetDetails(int id)
     {
