@@ -1,9 +1,12 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using TrainingCenterManagement.API.Models;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using TrainingCenterManagement.API.Models.Identity;
 
 namespace TrainingCenterManagement.API.Data;
 
-public class TrainingCenterDbContext : DbContext
+public class TrainingCenterDbContext : IdentityDbContext<ApplicationUser, IdentityRole, string>
 {
     public TrainingCenterDbContext(
         Microsoft.EntityFrameworkCore.DbContextOptions<TrainingCenterDbContext> options)

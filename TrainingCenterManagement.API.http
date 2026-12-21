@@ -1,11 +1,5 @@
 ###
 @baseUrl = https://localhost:7129
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..cfBcv3Lc9eJrcDKPwdrDBefoKio7pJTi7oGToH3kjT0 
-@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1bmlxdWVfbmFtZSI6IlRlc3RBZG1pbiIsInN1YiI6IlRlc3RBZG1pbiIsImp0aSI6ImQzYmJhODZlIiwicm9sZSI6IkFkbWluIiwiZGVwYXJ0bWVudCI6IlRyYWluaW5nIiwiYXVkIjpbImh0dHA6Ly9sb2NhbGhvc3Q6NTE1OCIsImh0dHBzOi8vbG9jYWxob3N0OjcxMjkiXSwibmJmIjoxNzk3ODU0Mzk3LCJleHAiOjE3OTc4NTc5OTcsImlhdCI6MTc5Nzg1NDQwNywiaXNzIjoiZG90bmV0LXVzZXItand0cyJ9.mgwKyiFlsNW72Oj5x30_QbVhFiiWycU9LH_FJoGTn60
-
-@instructorToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1bmlxdWVfbmFtZSI6IlRlc3RJbnN0cnVjdG9yIiwic3ViIjoiVGVzdEluc3RydWN0b3IiLCJqdGkiOiI2ZGFkMjMzNiIsInJvbGUiOiJJbnN0cnVjdG9yIiwiZGVwYXJ0bWVudCI6IlRyYWluaW5nIiwiYXVkIjpbImh0dHA6Ly9sb2NhbGhvc3Q6NTE1OCIsImh0dHBzOi8vbG9jYWxob3N0OjcxMjkiXSwibmJmIjoxNzk3ODU0NDI1LCJleHAiOjE3OTc4NTgwMjUsImlhdCI6MTc5Nzg1NDQyOSwiaXNzIjoiZG90bmV0LXVzZXItand0cyJ9.2u669MsnRvLU6_oOrYr20NqI9IYzFpxQLA0TPuTmO1U
-
-@studentToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1bmlxdWVfbmFtZSI6IlRlc3RTdHVkZW50Iiwic3ViIjoiVGVzdFN0dWRlbnQiLCJqdGkiOiI3Nzk4NzZiZCIsInJvbGUiOiJTdHVkZW50Iiwic3R1ZGVudElkIjoiMjUiLCJhdWQiOlsiaHR0cDovL2xvY2FsaG9zdDo1MTU4IiwiaHR0cHM6Ly9sb2NhbGhvc3Q6NzEyOSJdLCJuYmYiOjE3OTc4NTQ0NTAsImV4cCI6MTc5Nzg1ODA1MCwiaWF0IjoxNzk3ODU0NDU0LCJpc3MiOiJkb3RuZXQtdXNlci1qd3RzIn0.8SQ83xZ-pXE7dQ5IBK8b4ie_2v0y35wQkUbCpTMBcyE
 ### Get All Students
 GET {{baseUrl}}/api/students
 
@@ -124,3 +118,35 @@ Content-Type: application/json
     "email": "jwt-test-student@example.com",
     "age": 22
 }
+
+### Register a new student
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+    "fullName": "Sarah Ahmad",
+    "email": "sarah.test@example.com",
+    "password": "Training@Center2026"
+}
+
+###
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+    "fullName": "Test User",
+    "email": "weak.password@example.com",
+    "password": "abc123"
+}
+
+    ###
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "sarah.test@example.com",
+    "password": "Training@Center2026"
+}
+###
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{token}}

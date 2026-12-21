@@ -1,11 +1,16 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 using TrainingCenterManagement.API.Data;
+using TrainingCenterManagement.API.Data.Identity;
 using TrainingCenterManagement.API.Exceptions;
 using TrainingCenterManagement.API.Interfaces;
 using TrainingCenterManagement.API.Middleware;
+using TrainingCenterManagement.API.Models.Identity;
 using TrainingCenterManagement.API.Services;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.EntityFrameworkCore;
+using TrainingCenterManagement.API.Settings;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -62,10 +67,90 @@ builder.Services.AddDbContext<TrainingCenterDbContext>(
     options =>
         options.UseSqlServer(connectionString)
 );
+builder.Services
+    .AddIdentityCore<ApplicationUser>(options =>
+    {
+        // User settings
+        options.User.RequireUniqueEmail = true;
+
+        // Password settings
+        options.Password.RequiredLength = 12;
+        options.Password.RequireDigit = true;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireUppercase = true;
+        options.Password.RequireNonAlphanumeric = true;
+
+        // Lockout settings
+        options.Lockout.DefaultLockoutTimeSpan =
+            TimeSpan.FromMinutes(15);
+
+        options.Lockout.MaxFailedAccessAttempts = 5;
+
+        options.Lockout.AllowedForNewUsers = true;
+    })
+    .AddRoles<IdentityRole>()
+    .AddEntityFrameworkStores<TrainingCenterDbContext>()
+    .AddSignInManager()
+    .AddDefaultTokenProviders();
+
+builder.Services.Configure<JwtSettings>(
+    builder.Configuration.GetSection(JwtSettings.SectionName));
+
+builder.Services.AddScoped<ITokenService, TokenService>();
+
+var jwtSettings = builder.Configuration
+    .GetSection(JwtSettings.SectionName)
+    .Get<JwtSettings>()
+    ?? throw new InvalidOperationException(
+        "JWT settings are missing.");
+
+if (string.IsNullOrWhiteSpace(jwtSettings.Issuer) ||
+    string.IsNullOrWhiteSpace(jwtSettings.Audience) ||
+    string.IsNullOrWhiteSpace(jwtSettings.SecretKey) ||
+    jwtSettings.ExpirationMinutes <= 0)
+{
+    throw new InvalidOperationException(
+        "JWT settings are invalid.");
+}
+
+var jwtKeyBytes = Convert.FromBase64String(
+    jwtSettings.SecretKey);
+
+if (jwtKeyBytes.Length < 32)
+{
+    throw new InvalidOperationException(
+        "JWT signing key must contain at least 32 bytes.");
+}
 
 builder.Services
-    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer();
+    .AddAuthentication(
+        JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.MapInboundClaims = false;
+
+        options.TokenValidationParameters =
+            new TokenValidationParameters
+            {
+                ValidateIssuer = true,
+                ValidIssuer = jwtSettings.Issuer,
+
+                ValidateAudience = true,
+                ValidAudience = jwtSettings.Audience,
+
+                ValidateIssuerSigningKey = true,
+                IssuerSigningKey =
+                    new SymmetricSecurityKey(jwtKeyBytes),
+
+                ValidateLifetime = true,
+                RequireExpirationTime = true,
+
+                ClockSkew = TimeSpan.FromSeconds(30),
+
+                NameClaimType = "name",
+                RoleClaimType = "role"
+            };
+    });
 
 builder.Services.AddAuthorization(options =>
 {
@@ -78,6 +163,12 @@ builder.Services.AddAuthorization(options =>
 });
 
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    await IdentityRoleSeeder.SeedAsync(
+        scope.ServiceProvider);
+}
 
 // Logging middleware must come first to capture all requests.
 app.UseMiddleware<RequestLoggingMiddleware>();
