@@ -6,6 +6,7 @@ using TrainingCenterManagement.API.Data;
 using TrainingCenterManagement.API.DTOs.Auth;
 using TrainingCenterManagement.API.Interfaces;
 using TrainingCenterManagement.API.Models.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace TrainingCenterManagement.API.Controllers;
 
@@ -97,6 +98,7 @@ public class AuthController : ControllerBase
             response);
     }
 
+    [EnableRateLimiting("LoginPolicy")]
     [AllowAnonymous]
     [HttpPost("login")]
     public async Task<ActionResult<AuthResponseDto>> Login(

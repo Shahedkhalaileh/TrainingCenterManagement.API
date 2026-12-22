@@ -150,3 +150,24 @@ Content-Type: application/json
 ###
 GET {{baseUrl}}/api/auth/me
 Authorization: Bearer {{token}}
+
+    ###
+OPTIONS {{baseUrl}}/api/students
+Origin: http://localhost:4200
+Access-Control-Request-Method: GET
+Access-Control-Request-Headers: authorization
+
+###
+OPTIONS {{baseUrl}}/api/students
+Origin: http://evil.example
+Access-Control-Request-Method: GET
+Access-Control-Request-Headers: authorization
+
+###
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "sarah.test@example.com",
+    "password": "Training@Center2026"
+}
