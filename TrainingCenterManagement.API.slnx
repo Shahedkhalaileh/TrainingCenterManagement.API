@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="TrainingCenterManagement.API.csproj" />
+  <Project Path="TrainingCenterManagement.API.Tests/TrainingCenterManagement.API.Tests.csproj" />
 </Solution>
